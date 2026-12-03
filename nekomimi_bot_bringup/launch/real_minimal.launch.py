@@ -29,9 +29,6 @@ def generate_launch_description():
             launch_arguments={
                 'robot_name': robot_name if robot_id == 0 else robot_name + '_' + str(robot_id),
                 'enable_gz'   : 'False',
-                'robot_coords_x': '0', # x 
-                'robot_coords_y': '0', # y
-                'robot_coords_Y': '0', # yaw
             }.items()
         ),
 

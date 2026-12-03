@@ -18,10 +18,11 @@
   <xacro:include filename="$(find nekomimi_bot_description)/urdf/gazebo.urdf.xacro" />
 
   <!-- Add variables -->
-  <xacro:arg name="enable_gz"                 default="False" />
-  <xacro:arg name="robot_name"                default="nekomimi_bot" />
-  <xacro:arg name="enable_gz_lidar"           default="True" /> 
-  <xacro:arg name="ftc_sl_port"               default="/dev/ttyUSB0" />
+  <xacro:arg name="enable_gz"       default="False" />
+  <xacro:arg name="use_mock"        default="False" />
+  <xacro:arg name="robot_name"      default="nekomimi_bot" />
+  <xacro:arg name="enable_gz_lidar" default="True" /> 
+  <xacro:arg name="ftc_sl_port"     default="/dev/ttyUSB0" />
 
 
   <!-- Conection -->
@@ -36,7 +37,7 @@
 
 
   <!-- Add Feetech plugins -->
-  <xacro:controllers name="joints_control" enable_gz="$(arg enable_gz)" robot_name="$(arg robot_name)" />
+  <xacro:controllers name="joints_control" enable_gz="$(arg enable_gz)" use_mock="$(arg use_mock)" robot_name="$(arg robot_name)" />
 
   <xacro:if value="$(arg enable_gz)">
     <xacro:gazebo_sensors robot_name="$(arg robot_name)"

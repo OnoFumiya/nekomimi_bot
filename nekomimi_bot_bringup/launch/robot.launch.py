@@ -22,7 +22,8 @@ def generate_launch_description():
     arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
     arg_robot_coords_Y = DeclareLaunchArgument('robot_coords_Y', default_value='0')
 
-    arg_enable_gz   = DeclareLaunchArgument('enable_gz'  , default_value='False')
+    arg_enable_gz  = DeclareLaunchArgument('enable_gz' , default_value='False')
+    arg_use_mock   = DeclareLaunchArgument('use_mock'  , default_value='False')
 
     arg_enable_gz_lidar = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
 
@@ -33,6 +34,7 @@ def generate_launch_description():
         arg_robot_coords_z,
         arg_robot_coords_Y,
         arg_enable_gz,
+        arg_use_mock,
         arg_enable_gz_lidar,
         OpaqueFunction(function = launch_gz),
     ])
@@ -47,6 +49,7 @@ def launch_gz(context, *args, **kwargs):
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
     enable_gz = LaunchConfiguration('enable_gz').perform(context)
+    use_mock = LaunchConfiguration('use_mock').perform(context)
 
     enable_gz_lidar = LaunchConfiguration('enable_gz_lidar').perform(context)
 
@@ -73,6 +76,7 @@ def launch_gz(context, *args, **kwargs):
     xacro_args = [
         'xacro', robot_description_path,
         f'enable_gz:={enable_gz}',
+        f'use_mock:={use_mock}',
         f'robot_name:={robot_name}',
         f'enable_gz_lidar:={enable_gz_lidar}',
         f'ftc_sl_port:={ftc_sl_port}'
@@ -95,36 +99,37 @@ def launch_gz(context, *args, **kwargs):
             output="screen",
         )
 
-        lidar_node = IncludeLaunchDescription(
-            PythonLaunchDescriptionSource([
-                PathJoinSubstitution([
-                    FindPackageShare('hls_lfcd_lds_driver'),
-                    'launch',
-                    'hlds_laser.launch.py'
-                ])
-            ]),
-            launch_arguments={
-                'port': lds_sl_port,
-                'namespace': robot_name,
-                'frame_id' : 'lidar_link',
-                'angle_min': '-1.57',
-                'angle_max':  '1.57',
-            }.items(),
-        )
+        if use_mock == 'False':
+            lidar_node = IncludeLaunchDescription(
+                PythonLaunchDescriptionSource([
+                    PathJoinSubstitution([
+                        FindPackageShare('hls_lfcd_lds_driver'),
+                        'launch',
+                        'hlds_laser.launch.py'
+                    ])
+                ]),
+                launch_arguments={
+                    'port': lds_sl_port,
+                    'namespace': robot_name,
+                    'frame_id' : 'lidar_link',
+                    'angle_min': '-1.57',
+                    'angle_max':  '1.57',
+                }.items(),
+            )
 
-        realsense_node = IncludeLaunchDescription(
-            PythonLaunchDescriptionSource([
-                PathJoinSubstitution([
-                    FindPackageShare('nekomimi_bot_bringup'),
-                    'launch',
-                    'rs.launch.py'
-                ])
-            ]),
-            launch_arguments={
-                'camera_namespace': robot_name,
-                'tf_prefix' : robot_name + "/",
-            }.items(),
-        )
+            realsense_node = IncludeLaunchDescription(
+                PythonLaunchDescriptionSource([
+                    PathJoinSubstitution([
+                        FindPackageShare('nekomimi_bot_bringup'),
+                        'launch',
+                        'rs.launch.py'
+                    ])
+                ]),
+                launch_arguments={
+                    'camera_namespace': robot_name,
+                    'tf_prefix' : robot_name + "/",
+                }.items(),
+            )
 
     joint_state_broadcaster = Node(
         package='controller_manager',
@@ -247,6 +252,9 @@ def launch_gz(context, *args, **kwargs):
         )
 
     if enable_gz == 'False':
+        sensors_nodes = []
+        if use_mock == 'False':
+            sensors_nodes = [lidar_node, realsense_node]
         return [
             controller_manager,
             joint_state_broadcaster,
@@ -254,8 +262,7 @@ def launch_gz(context, *args, **kwargs):
             mobile_base_position_controller,
             velocity_controller,
             robot_state_publisher_node,
-            lidar_node,
-            realsense_node,
+            *sensors_nodes,
             RegisterEventHandler(
                 event_handler=OnProcessExit(
                     target_action=joint_state_broadcaster,
