@@ -28,17 +28,8 @@ def generate_launch_description():
             ]),
             launch_arguments={
                 'robot_name': robot_name if robot_id == 0 else robot_name + '_' + str(robot_id),
-                'enable_gz'   : 'False',
+                'enable_rviz' : 'True',
                 'use_mock'    : 'True',
             }.items()
-        ),
-
-        Node(
-            package='rviz2',
-            executable='rviz2',
-            namespace=robot_name,
-            name='rviz2',
-            arguments=['-d', rviz_config],
-            output='screen',
         ),
     ])

@@ -71,6 +71,7 @@ def generate_launch_description():
                 'robot_name': robot_name if robot_id == 0 else robot_name + '_' + str(robot_id),
                 'enable_gz' : 'True',
                 'enable_gz_lidar' : 'True',
+                'enable_rviz': 'True',
 
                 # # RCJO2025 Arena
                 # 'robot_coords_x': '-5.5',
@@ -87,17 +88,5 @@ def generate_launch_description():
                 'robot_coords_z': '0.0', # z
                 'robot_coords_Y': '0.0', # yaw
             }.items()
-        ),
-
-        Node(
-            package='rviz2',
-            executable='rviz2',
-            namespace=robot_name,
-            name='rviz2',
-            arguments=['-d', rviz_config],
-            parameters=[
-                {"use_sim_time": True},
-            ],
-            output='screen',
         ),
     ])

@@ -10,6 +10,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch.event_handlers import OnProcessExit
+from launch.conditions import IfCondition
 
 import xacro
 
@@ -25,6 +26,8 @@ def generate_launch_description():
     arg_enable_gz  = DeclareLaunchArgument('enable_gz' , default_value='False')
     arg_use_mock   = DeclareLaunchArgument('use_mock'  , default_value='False')
 
+    arg_enable_rviz = DeclareLaunchArgument('enable_rviz', default_value='True')
+
     arg_enable_gz_lidar = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
 
     return LaunchDescription([
@@ -35,6 +38,7 @@ def generate_launch_description():
         arg_robot_coords_Y,
         arg_enable_gz,
         arg_use_mock,
+        arg_enable_rviz,
         arg_enable_gz_lidar,
         OpaqueFunction(function = launch_gz),
     ])
@@ -251,6 +255,20 @@ def launch_gz(context, *args, **kwargs):
             output='screen'
         )
 
+    rviz_config = os.path.join(get_package_share_directory("nekomimi_bot_bringup"), 'rviz', ('real' if enable_gz == 'False' else 'gazebo') + '.rviz')
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        namespace=robot_name,
+        name='rviz2',
+        parameters=[
+            {"use_sim_time": True if enable_gz == 'True' else False},
+        ],
+        arguments=['-d', rviz_config],
+        condition=IfCondition(LaunchConfiguration("enable_rviz")),
+        output='screen',
+    )
+
     if enable_gz == 'False':
         sensors_nodes = []
         if use_mock == 'False':
@@ -275,6 +293,7 @@ def launch_gz(context, *args, **kwargs):
                     on_exit=[library_server_launch],
                 )
             ),
+            rviz_node,
         ]
 
     else:
@@ -318,4 +337,5 @@ def launch_gz(context, *args, **kwargs):
                 )
             ),
             robot_state_publisher_node,
+            rviz_node,
         ]
