@@ -1,58 +1,55 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <robot name="nekomimi_bot_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <!-- <xacro:macro name="gazebo_sensors" params="robot_name enable_gz_head_cam_color:=True enable_gz_head_cam_depth:=True enable_gz_lidar:=True"> -->
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_gz_lidar:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name use_head_camera:=True use_lidar:=True">
 
-    <!-- <xacro:if value="${enable_gz_head_cam_color}">
+    <xacro:if value="${use_head_camera}">
       <gazebo reference="head_camera_link">
         <sensor name="head_camera_color" type="camera">
-          <pose>0.05 0.0 0.0 0.0 0.0 0.0</pose>
-          <gz_frame_id>${robot_name}/head_camera_optical_frame</gz_frame_id>
-          <topic>${robot_name}/head_camera_base/color/image_raw</topic>
+          <pose>0.0 0.0 0.0 0.0 0.0 0.0</pose>
+          <gz_frame_id>${robot_name}/head_camera_depth_optical_frame</gz_frame_id>
+          <topic>${robot_name}/head_camera/color/image_raw</topic>
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <visualize>false</visualize>
+          <update_rate>3</update_rate>
           <camera name="head_camera_color">
-            <horizontal_fov>1.21126</horizontal_fov>
+            <horizontal_fov>1.5184364492350666</horizontal_fov>
             <image>
-              <width>640</width>
+              <width>848</width>
               <height>480</height>
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
-              <far>10</far>
+              <near>0.07</near>
+              <far>5.0</far>
             </clip>
           </camera>
         </sensor>
       </gazebo>
-    </xacro:if> -->
 
-    <!-- <xacro:if value="${enable_gz_head_cam_depth}">
       <gazebo reference="head_camera_link">
         <sensor name="head_camera_depth" type="depth_camera">
-          <pose>0.05 0.0 0.0 0.0 0.0 0.0</pose>
-          <gz_frame_id>${robot_name}/head_camera_optical_frame</gz_frame_id>
-          <topic>${robot_name}/head_camera_base/depth/image_rect_raw</topic>
+          <pose>0.0 0.0 0.0 0.0 0.0 0.0</pose>
+          <gz_frame_id>${robot_name}/head_camera_depth_optical_frame</gz_frame_id>
+          <topic>${robot_name}/head_camera/depth/image_rect_raw</topic>
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>10</update_rate>
+          <visualize>false</visualize>
+          <update_rate>3</update_rate>
           <camera name="head_camera_depth">
-            <horizontal_fov>1.48702</horizontal_fov>
+            <horizontal_fov>1.5184364492350666</horizontal_fov>
             <image>
-              <width>640</width>
+              <width>848</width>
               <height>480</height>
             </image>
             <clip>
-              <near>0.1</near>
-              <far>10</far>
+              <near>0.07</near>
+              <far>3.0</far>
             </clip>
           </camera>
         </sensor>
       </gazebo>
-    </xacro:if> -->
+    </xacro:if>
 
-    <xacro:if value="${enable_gz_lidar}">
+    <xacro:if value="${use_lidar}">
       <gazebo reference="lidar_link">
         <sensor name="lidar" type="gpu_lidar">
           <pose>0 0 0 0 0 0</pose>
@@ -85,6 +82,40 @@
         </sensor>
       </gazebo>
     </xacro:if>
+
+
+    <gazebo reference="body_roll_front_caster_link">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.0</mu>
+              <mu2>0.0</mu2>
+            </ode>
+            <bullet>
+              <friction>0.0</friction>
+              <friction2>0.0</friction2>
+            </bullet>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
+    <gazebo reference="body_roll_back_caster_link">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.0</mu>
+              <mu2>0.0</mu2>
+            </ode>
+            <bullet>
+              <friction>0.0</friction>
+              <friction2>0.0</friction2>
+            </bullet>
+          </friction>
+        </surface>
+      </collision>
+    </gazebo>
 
     <gazebo>
       <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">

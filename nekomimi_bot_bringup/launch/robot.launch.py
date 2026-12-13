@@ -2,10 +2,11 @@ import os
 import subprocess
 from ament_index_python.packages import get_package_share_directory
 
-from launch_ros.actions import Node
+from launch_ros.actions import Node, ComposableNodeContainer
+from launch_ros.descriptions import ComposableNode
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription, Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
@@ -23,12 +24,12 @@ def generate_launch_description():
     arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
     arg_robot_coords_Y = DeclareLaunchArgument('robot_coords_Y', default_value='0')
 
-    arg_enable_gz  = DeclareLaunchArgument('enable_gz' , default_value='False')
-    arg_use_mock   = DeclareLaunchArgument('use_mock'  , default_value='False')
+    arg_hardware_mode  = DeclareLaunchArgument('hardware_mode' , default_value='real')
+
+    arg_use_head_camera = DeclareLaunchArgument('use_head_camera', default_value='True')
+    arg_use_lidar = DeclareLaunchArgument('use_lidar', default_value='True')
 
     arg_enable_rviz = DeclareLaunchArgument('enable_rviz', default_value='True')
-
-    arg_enable_gz_lidar = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
 
     return LaunchDescription([
         arg_robot_name,
@@ -36,10 +37,10 @@ def generate_launch_description():
         arg_robot_coords_y,
         arg_robot_coords_z,
         arg_robot_coords_Y,
-        arg_enable_gz,
-        arg_use_mock,
+        arg_hardware_mode,
+        arg_use_head_camera,
+        arg_use_lidar,
         arg_enable_rviz,
-        arg_enable_gz_lidar,
         OpaqueFunction(function = launch_gz),
     ])
 
@@ -52,18 +53,23 @@ def launch_gz(context, *args, **kwargs):
     robot_coords_z = LaunchConfiguration('robot_coords_z').perform(context)
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
-    enable_gz = LaunchConfiguration('enable_gz').perform(context)
-    use_mock = LaunchConfiguration('use_mock').perform(context)
+    hardware_mode = LaunchConfiguration('hardware_mode').perform(context)
 
-    enable_gz_lidar = LaunchConfiguration('enable_gz_lidar').perform(context)
+    use_head_camera = LaunchConfiguration('use_head_camera').perform(context)
+    use_lidar = LaunchConfiguration('use_lidar').perform(context)
 
     ftc_sl_port = ''
     lds_sl_port = ''
-    if enable_gz == 'False':
+    if hardware_mode == 'real':
         ftc_sl_port = str(os.environ.get('FTC_SL_PORT'))
         print('Feetech Serial Port : ' + ftc_sl_port)
         lds_sl_port = str(os.environ.get('LDS_SL_PORT'))
         print('HLDS Serial Port : ' + lds_sl_port)
+        use_sim_time = False
+    elif hardware_mode == 'mock':
+        use_sim_time = False
+    else: # gazebo or mujoco
+        use_sim_time = True
 
     robot_description_path = os.path.join(get_package_share_directory(
         'nekomimi_bot_description'), 
@@ -79,11 +85,11 @@ def launch_gz(context, *args, **kwargs):
 
     xacro_args = [
         'xacro', robot_description_path,
-        f'enable_gz:={enable_gz}',
-        f'use_mock:={use_mock}',
+        f'hardware_mode:={hardware_mode}',
         f'robot_name:={robot_name}',
-        f'enable_gz_lidar:={enable_gz_lidar}',
-        f'ftc_sl_port:={ftc_sl_port}'
+        f'ftc_sl_port:={ftc_sl_port}',
+        f'use_head_camera:={use_head_camera}',
+        f'use_lidar:={use_lidar}',
     ]
     robot_description = subprocess.check_output(xacro_args).decode('utf-8')
 
@@ -93,47 +99,6 @@ def launch_gz(context, *args, **kwargs):
         'controllers.yaml'
     )
 
-    if enable_gz == 'False':
-        controller_manager = Node(
-            package="controller_manager",
-            executable="ros2_control_node",
-            namespace=robot_name,
-            parameters=[
-                {"robot_description": robot_description}, controller_config],
-            output="screen",
-        )
-
-        if use_mock == 'False':
-            lidar_node = IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([
-                    PathJoinSubstitution([
-                        FindPackageShare('hls_lfcd_lds_driver'),
-                        'launch',
-                        'hlds_laser.launch.py'
-                    ])
-                ]),
-                launch_arguments={
-                    'port': lds_sl_port,
-                    'namespace': robot_name,
-                    'frame_id' : 'lidar_link',
-                    'angle_min': '-1.57',
-                    'angle_max':  '1.57',
-                }.items(),
-            )
-
-            realsense_node = IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([
-                    PathJoinSubstitution([
-                        FindPackageShare('nekomimi_bot_bringup'),
-                        'launch',
-                        'rs.launch.py'
-                    ])
-                ]),
-                launch_arguments={
-                    'camera_namespace': robot_name,
-                    'tf_prefix' : robot_name + "/",
-                }.items(),
-            )
 
     joint_state_broadcaster = Node(
         package='controller_manager',
@@ -145,6 +110,168 @@ def launch_gz(context, *args, **kwargs):
             '-c', 'controller_manager',
         ],
     )
+
+    if hardware_mode == 'gazebo':
+        gz_spawn_entity_node = Node(
+            package='ros_gz_sim',
+            executable='create',
+            namespace=robot_name,
+            arguments=[
+                '-topic', '/' + robot_name + '/robot_description',
+                '-name', robot_name,
+                '-x', robot_coords_x,
+                '-y', robot_coords_y,
+                '-z', robot_coords_z,
+                '-Y', robot_coords_Y,
+            ],
+            output='screen',
+        )
+
+        gz_bridge_node = Node(
+            package='ros_gz_bridge',
+            executable='parameter_bridge',
+            namespace=robot_name,
+            arguments=[
+                        "/" + robot_name + "/joint_states" + "@sensor_msgs/msg/JointState" + "[ignition.msgs.Model",
+                        "/" + robot_name + "/head_camera/color/image_raw" + "@sensor_msgs/msg/Image" + "[ignition.msgs.Image",
+                        "/" + robot_name + "/head_camera/depth/image_rect_raw" + "@sensor_msgs/msg/Image" + "[ignition.msgs.Image",
+                        "/" + robot_name + "/head_camera/color/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[ignition.msgs.CameraInfo",
+                        "/" + robot_name + "/scan" + "@sensor_msgs/msg/LaserScan" + "[ignition.msgs.LaserScan",
+                        # "/" + robot_name + "/imu" + "@sensor_msgs/msg/Imu" + "[ignition.msgs.IMU",
+                    ],
+            output='screen'
+        )
+
+        joint_state_broadcaster_late = RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=gz_spawn_entity_node,
+                on_exit=[joint_state_broadcaster],
+            )
+        )
+
+        origin_nodes = [gz_spawn_entity_node, gz_bridge_node, joint_state_broadcaster_late]
+
+    elif hardware_mode == 'mujoco':
+        mujoco_plugins_file = os.path.join(get_package_share_directory(
+            'nekomimi_bot_bringup'),
+            'config',
+            'mujoco_ros2_control_plugins.yaml'
+        )
+        controller_manager = Node(
+            package="mujoco_ros2_control",
+            executable="ros2_control_node",
+            namespace=robot_name,
+            emulate_tty=True,
+            output="both",
+            parameters=[
+                {
+                    "use_sim_time": use_sim_time,
+                    "mujoco_plugins.head_camera.head_camera.frame_name": robot_name + "/head_camera_depth_optical_frame",
+                    "mujoco_plugins.lidar.lidar2d.frame_name": robot_name + "/lidar_link",
+                    "mujoco_plugins.lidar.lidar2d.topic": "/" + robot_name + "/scan",
+                },
+                controller_config,
+                mujoco_plugins_file,
+            ],
+            on_exit=Shutdown(),
+        )
+        origin_nodes = [controller_manager, joint_state_broadcaster]
+
+    else:
+        controller_manager = Node(
+            package="controller_manager",
+            executable="ros2_control_node",
+            namespace=robot_name,
+            parameters=[
+                {"robot_description": robot_description}, controller_config],
+            output="screen",
+        )
+        origin_nodes = [controller_manager, joint_state_broadcaster]
+
+
+    if hardware_mode == 'real':
+        lidar_node = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource([
+                PathJoinSubstitution([
+                    FindPackageShare('hls_lfcd_lds_driver'),
+                    'launch',
+                    'hlds_laser.launch.py'
+                ])
+            ]),
+            launch_arguments={
+                'port': lds_sl_port,
+                'namespace': robot_name,
+                'frame_id' : 'lidar_link',
+                'angle_min': '-1.57',
+                'angle_max':  '1.57',
+            }.items(),
+            condition=IfCondition(LaunchConfiguration("use_lidar")),
+        )
+
+        realsense_node = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource([
+                PathJoinSubstitution([
+                    FindPackageShare('nekomimi_bot_bringup'),
+                    'launch',
+                    'rs.launch.py'
+                ])
+            ]),
+            launch_arguments={
+                'camera_namespace': robot_name,
+                'tf_prefix' : robot_name + "/",
+            }.items(),
+            condition=IfCondition(LaunchConfiguration("use_head_camera")),
+        )
+        sensors_nodes = [lidar_node, realsense_node]
+
+    elif hardware_mode == 'mock':
+        sensors_nodes = []
+
+    else:
+        static_tf_node = Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='static_tf_pub',
+            namespace=robot_name,
+            arguments=[
+                '--x', '0.0',
+                '--y', '0.0',
+                '--z', '0.0',
+                '--qx', '-0.5',
+                '--qy', '0.5',
+                '--qz', '-0.5',
+                '--qw', '0.5',
+                '--frame-id', robot_name + '/head_camera_link',
+                '--child-frame-id', robot_name + '/head_camera_depth_optical_frame',
+            ],
+            parameters=[{'use_sim_time': use_sim_time}],
+        )
+
+        container = ComposableNodeContainer(
+            name='point_cloud_container',
+            namespace=robot_name,
+            package='rclcpp_components',
+            executable='component_container',
+            composable_node_descriptions=[
+                ComposableNode(
+                    package='depth_image_proc',
+                    plugin='depth_image_proc::PointCloudXyzrgbNode',
+                    name='point_cloud_xyzrgb_node',
+                    namespace=robot_name,
+                    remappings=[
+                        ('rgb/camera_info', '/' + robot_name + '/head_camera/color/camera_info'),
+                        ('rgb/image_rect_color', '/' + robot_name + '/head_camera/color/image_raw'),
+                        ('depth_registered/image_rect', '/' + robot_name + '/head_camera/depth/image_rect_raw'),
+                        ('points', '/' + robot_name + '/head_camera/depth/color/points'),
+                    ],
+                    parameters=[{'use_sim_time': use_sim_time}],
+                ),
+            ],
+            output='screen',
+            condition=IfCondition(LaunchConfiguration("use_head_camera")),
+        )
+        sensors_nodes = [static_tf_node, container]
+
 
     head_position_controller = Node(
         package='controller_manager',
@@ -190,7 +317,7 @@ def launch_gz(context, *args, **kwargs):
         parameters=[
             {"frame_prefix": robot_name + '/'},
             {"robot_description": robot_description},
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
         ],
         output="screen",
     )
@@ -205,7 +332,7 @@ def launch_gz(context, *args, **kwargs):
         ]),
         launch_arguments={
             'robot_name': robot_name,
-            'enable_gz': enable_gz,
+            'use_sim_time': str(use_sim_time),
         }.items(),
     )
 
@@ -216,7 +343,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         parameters=[
             wheel_controller_config,
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
             {"pc_battery_topic": "/battery_state"},
             # {"pc_battery_topic": ""},
             {"dummy_battery_value": 100},
@@ -225,117 +352,57 @@ def launch_gz(context, *args, **kwargs):
         output="screen",
     )
 
-    if enable_gz == 'True':
-        gz_spawn_entity_node = Node(
-            package='ros_gz_sim',
-            executable='create',
-            namespace=robot_name,
-            arguments=[
-                '-topic', '/' + robot_name + '/robot_description',
-                '-name', robot_name,
-                '-x', robot_coords_x,
-                '-y', robot_coords_y,
-                '-z', robot_coords_z,
-                '-Y', robot_coords_Y,
-            ],
-            output='screen',
-        )
-
-        gz_bridge_node = Node(
-            package='ros_gz_bridge',
-            executable='parameter_bridge',
-            namespace=robot_name,
-            arguments=[
-                        "/" + robot_name + "/joint_states" + "@sensor_msgs/msg/JointState" + "[ignition.msgs.Model",
-                        # "/" + robot_name + "/hand_camera/depth" + "@sensor_msgs/msg/Image" + "[ignition.msgs.Image",
-                        # "/" + robot_name + "/hand_camera/depth/points" + "@sensor_msgs/msg/PointCloud2" + "[ignition.msgs.PointCloudPacked",
-                        "/" + robot_name + "/scan" + "@sensor_msgs/msg/LaserScan" + "[ignition.msgs.LaserScan",
-                        # "/" + robot_name + "/imu" + "@sensor_msgs/msg/Imu" + "[ignition.msgs.IMU",
-                    ],
-            output='screen'
-        )
-
-    rviz_config = os.path.join(get_package_share_directory("nekomimi_bot_bringup"), 'rviz', ('real' if enable_gz == 'False' else 'gazebo') + '.rviz')
+    if hardware_mode == "real" or hardware_mode == "mock":
+        rviz_config = os.path.join(get_package_share_directory("nekomimi_bot_bringup"), 'rviz', hardware_mode + '.rviz')
+    else:
+        rviz_config = os.path.join(get_package_share_directory("nekomimi_bot_bringup"), 'rviz', 'sim.rviz')
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',
         namespace=robot_name,
         name='rviz2',
         parameters=[
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
         ],
         arguments=['-d', rviz_config],
         condition=IfCondition(LaunchConfiguration("enable_rviz")),
         output='screen',
     )
 
-    if enable_gz == 'False':
-        sensors_nodes = []
-        if use_mock == 'False':
-            sensors_nodes = [lidar_node, realsense_node]
-        return [
-            controller_manager,
-            joint_state_broadcaster,
-            head_position_controller,
-            mobile_base_position_controller,
-            velocity_controller,
-            robot_state_publisher_node,
-            *sensors_nodes,
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[move_base_node],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[library_server_launch],
-                )
-            ),
-            rviz_node,
-        ]
 
-    else:
-        return [
-            gz_spawn_entity_node,
-            gz_bridge_node,
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=gz_spawn_entity_node,
-                    on_exit=[joint_state_broadcaster],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[head_position_controller],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[mobile_base_position_controller],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[velocity_controller],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[move_base_node],
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=[library_server_launch],
-                )
-            ),
-            robot_state_publisher_node,
-            rviz_node,
-        ]
+    return [
+        *origin_nodes,
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster,
+                on_exit=[head_position_controller],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster,
+                on_exit=[mobile_base_position_controller],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster,
+                on_exit=[velocity_controller],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster,
+                on_exit=[move_base_node],
+            )
+        ),
+        RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=joint_state_broadcaster,
+                on_exit=[library_server_launch],
+            )
+        ),
+        robot_state_publisher_node,
+        *sensors_nodes,
+        rviz_node,
+    ]

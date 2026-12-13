@@ -28,10 +28,10 @@
       </collision>
       <inertial>
         <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-        <mass value="1.0" />
-        <inertia ixx="0.001" ixy="0.0" ixz="0.0" 
-                 iyy="0.001" iyz="0.0" 
-                 izz="0.001"/>
+        <mass value="0.014" />
+        <inertia ixx="0.00000281" ixy="0.0" ixz="0.0" 
+                 iyy="0.00000543" iyz="0.0" 
+                 izz="0.00000281"/>
       </inertial>
     </link>
 

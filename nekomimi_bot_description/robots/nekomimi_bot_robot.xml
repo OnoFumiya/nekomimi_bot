@@ -1,0 +1,172 @@
+<!--
+  Converted by urdfbase. The following could not be carried across:
+  - mesh body_core.stl on link "body_plate_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - joint "body_roll_joint" has a velocity limit of 6.28, which MJCF does not store on the joint — enforce it in the controller
+  - mesh wheel_controller_core.stl on link "body_roll_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - 2× joint … has a velocity limit of 15.913672, which MJCF does not store on the joint — enforce it in the controller (left_wheel_joint, right_wheel_joint)
+  - 2× mesh wheel.stl on link … has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there (left_wheel_link, right_wheel_link)
+  - mesh head_base.stl on link "head_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - 2× joint … has a velocity limit of 4.796165, which MJCF does not store on the joint — enforce it in the controller (head_pan_joint, head_tilt_joint)
+  - mesh head_tilt_base.stl on link "head_pan_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - mesh camera_base.stl on link "head_tilt_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - mesh realsense_d405.stl on link "head_camera_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - mesh lds_lidar.stl on link "lidar_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - mesh body_cover.stl on link "body_plate_cover_link" has a scale of 0.001 0.001 0.001; MJCF scales meshes in the asset section, so it was moved there
+  - read back and compared with the source — 7 thing(s) did not survive, 5 value(s) changed, 7 thing(s) were added:
+  -   body_plate_cover_joint: the fixed joint is not in the converted file
+  -   body_plate_joint: the fixed joint is not in the converted file
+  -   body_roll_back_caster_base_joint: the fixed joint is not in the converted file
+  -   body_roll_front_caster_base_joint: the fixed joint is not in the converted file
+  -   head_joint: the fixed joint is not in the converted file
+  -   lidar: the fixed joint is not in the converted file
+  -   realsense_d405: the fixed joint is not in the converted file
+  -   body_plate_link_fixed: the converted file has a joint the source did not
+  -   body_roll_joint: velocity 6.28 → 0
+  -   body_roll_front_caster_link_fixed: the converted file has a joint the source did not
+  -   body_roll_back_caster_link_fixed: the converted file has a joint the source did not
+  -   left_wheel_joint: velocity 15.9137 → 0
+  -   …and 7 more
+  - 1 link(s) declare no mass (base_footprint): MuJoCo merges a massless link into its parent body on load, so its frame and anything attached to it move
+-->
+<mujoco model="nekomimi_bot">
+  <compiler angle="radian" coordinate="local" meshdir="../meshes"/>
+  <option integrator="implicitfast"/>
+
+  <asset>
+    <mesh name="body_core" file="body/body_core.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="body_cover" file="body/body_cover.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel_controller_core" file="mobile_base/wheel_controller_core.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="wheel" file="mobile_base/wheel.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="head_base" file="head/head_base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="head_tilt_base" file="head/head_tilt_base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="camera_base" file="head/camera_base.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="lds_lidar" file="sensor/lds_lidar.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="realsense_d405" file="sensor/realsense_d405.stl" scale="0.001 0.001 0.001"/>
+    <material name="wheel" rgba="0.2 0.2 0.2 1"/>
+    <material name="black" rgba="0.1 0.1 0.1 1"/>
+    <material name="red" rgba="1 0 0 1"/>
+    <material name="green" rgba="0 1 0 1"/>
+    <material name="blue" rgba="0 0 1 1"/>
+    <material name="white" rgba="1 1 1 1"/>
+    <material name="grey" rgba="0.3 0.3 0.3 1"/>
+    <material name="dark_grey" rgba="0.175 0.175 0.175 1"/>
+  </asset>
+
+  <extension>
+    <plugin plugin="mujoco.plugin.lidar">
+      <instance name="2d_lidar">
+        <config key="resolution" value="180 1"/>
+        <config key="azimuth_range" value="-1.57 1.57"/>
+        <config key="elevation_range" value="0.0"/>
+        <config key="min_range" value="0.12"/>
+        <config key="max_range" value="3.5"/>
+        <config key="update_rate" value="10.0"/>
+        <config key="async" value="0.0"/>
+      </instance>
+    </plugin>
+  </extension>
+
+  <worldbody>
+    <body name="wall" pos="1.5 0.0 0.0" quat="1.0 0.0 0.0 0.0">
+      <geom type="box" size="0.01 1.0 0.4" pos="0.0 0.0 0.2" group="1"/>
+    </body>
+    <body name="base_footprint" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0">
+      <freejoint/>
+      <body name="body_plate_link" pos="0 0 0.035" quat="1 0 0 0">
+        <inertial pos="-0.013 0.013 0.11" mass="2.583" fullinertia="0.0109243 0.00993951 0.0112834 -0.00075462 -0.00229814 -0.00055905"/>
+        <geom type="mesh" mesh="body_core" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+        <geom type="cylinder" size="0.098268 0.035" pos="0 0 0.017" group="3"/>
+        <geom type="box" size="0.01 0.0725 0.056" pos="0 0 0.105" group="3"/>
+        <body name="body_roll_link">
+          <joint name="body_roll_joint" type="hinge" axis="0 0 1" range="-3.14159 3.14159" limited="true"/>
+          <inertial pos="-0.004 0 -0.009" mass="0.261" fullinertia="0.00051376 0.00021945 0.00070004 3.953e-07 -1.38e-06 1.559e-09"/>
+          <geom type="mesh" mesh="wheel_controller_core" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+          <body name="body_roll_front_caster_link" pos="0.062 0 -0.02" quat="1 0 0 0">
+            <inertial pos="0 0 0" mass="0.017" fullinertia="3.79e-06 2.47e-06 3.43e-06 2.358e-09 -1.823e-07 4.886e-09"/>
+            <geom type="sphere" size="0.0146" group="3" friction="0.0 0.0 0.0"/>
+          </body>
+          <body name="body_roll_back_caster_link" pos="-0.062 0 -0.02" quat="1 0 0 0">
+            <inertial pos="0 0 0" mass="0.017" fullinertia="3.79e-06 2.47e-06 3.43e-06 2.358e-09 -1.823e-07 4.886e-09"/>
+            <geom type="sphere" size="0.0146" group="3" friction="0.0 0.0 0.0"/>
+          </body>
+          <body name="left_wheel_link" pos="0 0.0725 -0.01" quat="1 0 0 0">
+            <joint name="left_wheel_joint" type="hinge" axis="0 1 0"/>
+            <inertial pos="0 0 0" mass="0.014" fullinertia="2.81e-06 5.43e-06 2.81e-06 0 0 0"/>
+            <geom type="mesh" mesh="wheel" quat="0.707107 0 0 0.707107" material="wheel" contype="0" conaffinity="0" group="1"/>
+            <geom type="cylinder" size="0.025 0.005" quat="0.707107 0.707107 0 0" group="3"/>
+          </body>
+          <body name="right_wheel_link" pos="0 -0.0725 -0.01" quat="1 0 0 0">
+            <joint name="right_wheel_joint" type="hinge" axis="0 1 0"/>
+            <inertial pos="0 0 0" mass="0.014" fullinertia="2.81e-06 5.43e-06 2.81e-06 0 0 0"/>
+            <geom type="mesh" mesh="wheel" quat="0.707107 0 0 -0.707107" material="wheel" contype="0" conaffinity="0" group="1"/>
+            <geom type="cylinder" size="0.025 0.005" quat="0.707107 -0.707107 0 0" group="3"/>
+          </body>
+        </body>
+        <body name="head_link" pos="0 0 0.1599" quat="1 0 0 0">
+          <inertial pos="-0.004 0.002 0.0174" mass="0.119" fullinertia="0.00013668 3.785e-05 0.00011993 -4.22e-06 4.16e-06 4.86e-06"/>
+          <geom type="mesh" mesh="head_base" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+          <geom type="box" size="0.016 0.0105 0.0345" pos="-0.00529 0 0.035" group="3"/>
+          <body name="head_pan_link" pos="0 0 0.0454" quat="1 0 0 0">
+            <joint name="head_pan_joint" type="hinge" axis="0 0 1" range="-1.5708 3.14159" limited="true"/>
+            <inertial pos="-0.005 -0.02 0.01715" mass="0.0863712" fullinertia="1.227e-05 7.88e-06 1.491e-05 -6.172e-07 2.461e-07 9.047e-07"/>
+            <geom type="mesh" mesh="head_tilt_base" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+            <body name="head_tilt_link" pos="0 0 0.01975" quat="1 0 0 0">
+              <joint name="head_tilt_joint" type="hinge" axis="0 1 0" range="-2.0944 2.0944" limited="true"/>
+              <inertial pos="-0.003 -0.001 0.047" mass="0.031" fullinertia="2.138e-05 1.61e-05 9.21e-06 -1.353e-09 4.113e-07 8.742e-08"/>
+              <geom type="mesh" mesh="camera_base" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+              <body name="head_camera_link" pos="0.0131799 0.009 0.0515" quat="1 0 0 0">
+                <camera name="head_camera" fovy="58" mode="fixed" resolution="848 480" pos="0 0 0" quat="-0.4996 -0.4999 0.4999 0.5004"/>
+                <inertial pos="-0.00033275 0 0" mass="0.06" fullinertia="1.1e-05 1.68e-05 1.101e-05 2e-08 0 -2e-08"/>
+                <geom type="mesh" mesh="realsense_d405" pos="-7e-05 -0.009 0" quat="0.5 0.5 0.5 0.5" material="grey" contype="0" conaffinity="0" group="1"/>
+                <geom type="box" size="0.0135 0.0245 0.0245" pos="-0.0095 -0.009 0.0035" group="3"/>
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="lidar_link" pos="0.0146422 0 0.08705" quat="1 0 0 0">
+          <site name="lidar_site" pos="0.0 0.0 0.01" quat="1.0 0.0 0.0 0.0"/>
+          <inertial pos="0 0.006 0.011" mass="0.131" fullinertia="4.418e-05 7.651e-05 9.93e-05 0 1.146e-05 0"/>
+          <geom type="mesh" mesh="lds_lidar" pos="0 0 -0.02215" material="dark_grey" contype="0" conaffinity="0" group="1"/>
+          <geom type="cylinder" size="0.0325 0.01355" pos="0 0 -0.0072" group="3"/>
+        </body>
+      </body>
+      <body name="body_plate_cover_link" pos="0 0 0.035" quat="1 0 0 0">
+        <inertial pos="0 0 -0.03" mass="0.19" fullinertia="0.00089004 0.00089004 0.0016079 0 0 0"/>
+        <geom type="mesh" mesh="body_cover" quat="0.707107 0 0 0.707107" material="black" contype="0" conaffinity="0" group="1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <sensor>
+    <plugin name="lidar2d" instance="2d_lidar" objtype="site" objname="lidar_site"/>
+  </sensor>
+
+  <actuator>
+    <velocity name="body_roll_joint_act" joint="body_roll_joint" kv="10.0"/>
+    <velocity name="left_wheel_joint_act" joint="left_wheel_joint" kv="0.33"/>
+    <velocity name="right_wheel_joint_act" joint="right_wheel_joint" kv="0.33"/>
+    <position name="head_pan_joint_act" joint="head_pan_joint" kp="50" dampratio="1" forcerange="-4.1 4.1"/>
+    <position name="head_tilt_joint_act" joint="head_tilt_joint" kp="50" dampratio="1" forcerange="-4.1 4.1"/>
+  </actuator>
+
+
+  <statistic center="0.0 0 0.25" extent="1"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.1 0.1 0.1" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="0" elevation="-45"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+      markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 15.0" dir="0 0 -1" directional="true"/>
+    <geom conaffinity="0" contype="1" material="groundplane" name="floor" pos="0.0 0.0 -0.005" size="0 0 0.01" type="plane"/>
+  </worldbody>
+</mujoco>

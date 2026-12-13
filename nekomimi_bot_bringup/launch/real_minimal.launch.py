@@ -12,22 +12,19 @@ from launch.substitutions import PathJoinSubstitution
 
 def generate_launch_description():
     robot_name = 'nekomimi_bot'
-    robot_id = 0
-    bringup_pkg = robot_name + '_bringup'
-
-    rviz_config = os.path.join(get_package_share_directory(bringup_pkg), 'rviz', 'real.rviz')
 
     return LaunchDescription([
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource([
                 PathJoinSubstitution([
-                    os.path.join(get_package_share_directory(bringup_pkg),
+                    os.path.join(get_package_share_directory('nekomimi_bot_bringup'),
                     'launch',
                     'robot.launch.py')
                 ])
             ]),
             launch_arguments={
-                'robot_name': robot_name if robot_id == 0 else robot_name + '_' + str(robot_id),
+                'robot_name': robot_name,
+                'hardware_mode': 'real',
                 'enable_rviz': 'True',
             }.items()
         ),

@@ -10,8 +10,8 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
-    arg_robot_name = DeclareLaunchArgument('robot_name', default_value='nekomimi_bot')
-    arg_enable_gz   = DeclareLaunchArgument('enable_gz', default_value='False')
+    arg_robot_name   = DeclareLaunchArgument('robot_name', default_value='nekomimi_bot')
+    arg_use_sim_time = DeclareLaunchArgument('use_sim_time', default_value='False')
 
 
     pose_config = os.path.join(
@@ -26,7 +26,7 @@ def generate_launch_description():
         name="joint_action_server",
         namespace=LaunchConfiguration('robot_name'),
         parameters=[pose_config,
-            {"use_sim_time": LaunchConfiguration('enable_gz')},
+            {"use_sim_time": LaunchConfiguration('use_sim_time')},
         ],
         output="screen",
     )
@@ -37,7 +37,7 @@ def generate_launch_description():
         name="wheel_action_server",
         namespace=LaunchConfiguration('robot_name'),
         parameters=[
-            {"use_sim_time": LaunchConfiguration('enable_gz')},
+            {"use_sim_time": LaunchConfiguration('use_sim_time')},
         ],
         output="screen",
     )
@@ -109,7 +109,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         arg_robot_name,
-        arg_enable_gz,
+        arg_use_sim_time,
         joint_action_server_node,
         wheel_action_server_node,
         tts_node,

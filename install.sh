@@ -113,12 +113,11 @@ sudo apt-get install -y \
     ros-$ROS_DISTRO-gps-msgs \
     ros-$ROS_DISTRO-ros-gz-bridge \
     ros-$ROS_DISTRO-ros-gz-sim \
-    ros-$ROS_DISTRO-ros-gz-interfaces
+    ros-$ROS_DISTRO-ros-gz-interfaces \
+    ros-$ROS_DISTRO-depth-image-proc \
+    ros-$ROS_DISTRO-mujoco-3d-lidar
     # ros-$ROS_DISTRO-usb-cam \
     # ros-$ROS_DISTRO-moveit \
-    # ros-$ROS_DISTRO-position-controllers \ # End release of Lyrical, this package is not available. Use forward_command_controller and joint_trajectory_controller instead.
-    # ros-$ROS_DISTRO-velocity-controllers \ # Same as above
-    # ros-$ROS_DISTRO-effort-controllers \   # Same as above
 
 # Set up the environment
 sudo usermod -aG dialout $USERNAME

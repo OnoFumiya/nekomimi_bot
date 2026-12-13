@@ -12,15 +12,14 @@ from launch.substitutions import PathJoinSubstitution
 
 def generate_launch_description():
     robot_name = 'nekomimi_bot'
-    robot_id = 0
-    bringup_pkg = robot_name + '_bringup'
 
-    rviz_config = os.path.join(get_package_share_directory(bringup_pkg), 'rviz', 'gazebo.rviz')
+    # RoboCup JO2925 world
+    world_file = os.path.join(get_package_share_directory('gazebo_worlds'), 'worlds', 'rcjo2025_arena.world.xacro')
+    robot_coords = {"x": "-5.5", "y": "1.5", "z": "0.0", "yaw": "0.0"}
 
-
-    # world_file = os.path.join(get_package_share_directory('gazebo_worlds'), 'worlds', 'rcjo2025_arena.world.xacro')
-    # world_file = os.path.join(get_package_share_directory('gazebo_worlds'), 'worlds', 'robot_cafe_arena.world.xacro')
-    world_file = os.path.join(get_package_share_directory('nekomimi_bot_description'), 'worlds', 'empty.sdf')
+    # empty world
+    # world_file = os.path.join(get_package_share_directory('nekomimi_bot_description'), 'worlds', 'empty.sdf')
+    # robot_coords = {"x": "0.0", "y": "0.0", "z": "0.0", "yaw": "0.0"}
 
     new_resource_path = str(os.path.join(get_package_share_directory('nekomimi_bot_description'), ".."))
     current_gz_resource_path = str(os.environ.get('GZ_SIM_RESOURCE_PATH', ''))
@@ -62,31 +61,21 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource([
                 PathJoinSubstitution([
-                    os.path.join(get_package_share_directory(bringup_pkg),
+                    os.path.join(get_package_share_directory('nekomimi_bot_bringup'),
                     'launch',
                     'robot.launch.py')
                 ])
             ]),
             launch_arguments={
-                'robot_name': robot_name if robot_id == 0 else robot_name + '_' + str(robot_id),
-                'enable_gz' : 'True',
-                'enable_gz_lidar' : 'True',
+                'robot_name': robot_name,
+                'hardware_mode': 'gazebo',
+                'use_lidar': 'True',
                 'enable_rviz': 'True',
 
-                # # RCJO2025 Arena
-                # 'robot_coords_x': '-5.5',
-                # 'robot_coords_y': '1.5',
-
-                # # Robot Cafe Arena
-                # 'robot_coords_x': '0.0',
-                # 'robot_coords_y': '-3.0',
-
-                # Empty World
-                'robot_coords_x': '0.0',
-                'robot_coords_y': '0.0',
-
-                'robot_coords_z': '0.0', # z
-                'robot_coords_Y': '0.0', # yaw
+                'robot_coords_x': robot_coords['x'],
+                'robot_coords_y': robot_coords['y'],
+                'robot_coords_z': robot_coords['z'],
+                'robot_coords_Y': robot_coords['yaw'],
             }.items()
         ),
     ])

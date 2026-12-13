@@ -1,35 +1,38 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <robot name="nekomimi_bot_controllers" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="controllers" params="name use_mock:=False enable_gz:=False robot_name:=nekomimi_bot">
+  <xacro:macro name="controllers" params="name hardware_mode:=real robot_name:=nekomimi_bot ftc_sl_port:=/dev/ttyUSB0">
 
     <ros2_control name="${name}" type="system">
       <hardware>
-        <xacro:if value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
+          <plugin>feetech_ros2_driver/FeetechHardwareInterface</plugin>
+          <param name="usb_port">${ftc_sl_port}</param>
+        </xacro:if>
+        <xacro:if value="${hardware_mode == 'gazebo'}">
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </xacro:if>
-        <xacro:unless value="${$(arg enable_gz)}">
-          <xacro:unless value="${$(arg use_mock)}">
-            <xacro:property name="ftc_sl_port" value="$(arg ftc_sl_port)"/>
-            <plugin>feetech_ros2_driver/FeetechHardwareInterface</plugin>
-            <param name="usb_port">${ftc_sl_port}</param>
-          </xacro:unless>
-          <xacro:if value="${$(arg use_mock)}">
-            <plugin>mock_components/GenericSystem</plugin>
-            <param name="calculate_dynamics">true</param>
-          </xacro:if>
-        </xacro:unless>
+        <xacro:if value="${hardware_mode == 'mujoco'}">
+          <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+          <param name="sim_speed_factor">1.0</param>
+          <param name="headless">false</param>
+          <param name="mujoco_model">$(find nekomimi_bot_description)/robots/nekomimi_bot_robot.xml</param>
+        </xacro:if>
+        <xacro:if value="${hardware_mode == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="calculate_dynamics">true</param>
+        </xacro:if>
       </hardware>
 
       <!-- Position Drive - Body -->
       <joint name="body_roll_joint">
-        <xacro:unless value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
           <param name="initial_position">0.0</param>
           <param name="id">21</param>
           <param name="p_cofficient">8</param>
           <param name="offset">2048</param>
           <param name="counter_rotation">0</param>
-        </xacro:unless>
+        </xacro:if>
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
@@ -39,25 +42,25 @@
 
       <!-- Position Drive: Head -->
       <joint name="head_pan_joint">
-        <xacro:unless value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
           <param name="initial_position">0.0</param>
           <param name="id">31</param>
           <param name="p_cofficient">8</param>
           <param name="offset">2048</param>
           <param name="counter_rotation">1</param>
-        </xacro:unless>
+        </xacro:if>
         <command_interface name="position"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
       <joint name="head_tilt_joint">
-        <xacro:unless value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
           <param name="initial_position">0.0</param>
           <param name="id">32</param>
           <param name="p_cofficient">8</param>
           <param name="offset">2048</param>
           <param name="counter_rotation">1</param>
-        </xacro:unless>
+        </xacro:if>
         <command_interface name="position"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
@@ -65,25 +68,25 @@
 
       <!-- Position Drive: Wheels -->
       <joint name="left_wheel_joint">
-        <xacro:unless value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
           <param name="initial_position">0.0</param>
           <param name="id">11</param>
           <!-- <param name="p_cofficient">8</param> -->
           <!-- <param name="offset">2048</param> -->
           <param name="counter_rotation">1</param>
-        </xacro:unless>
+        </xacro:if>
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
       </joint>
       <joint name="right_wheel_joint">
-        <xacro:unless value="${$(arg enable_gz)}">
+        <xacro:if value="${hardware_mode == 'real'}">
           <param name="initial_position">0.0</param>
           <param name="id">12</param>
           <!-- <param name="p_cofficient">8</param> -->
           <!-- <param name="offset">2048</param> -->
           <param name="counter_rotation">0</param>
-        </xacro:unless>
+        </xacro:if>
         <command_interface name="velocity"/>
         <state_interface name="position"/>
         <state_interface name="velocity"/>
@@ -93,7 +96,7 @@
 
 
     <!-- Ignition ROS2 Control -->
-    <xacro:if value="${$(arg enable_gz)}">
+    <xacro:if value="${hardware_mode == 'gazebo'}">
       <gazebo>
         <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
           <ros>

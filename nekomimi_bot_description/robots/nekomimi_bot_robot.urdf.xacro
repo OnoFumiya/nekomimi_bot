@@ -18,11 +18,11 @@
   <xacro:include filename="$(find nekomimi_bot_description)/urdf/gazebo.urdf.xacro" />
 
   <!-- Add variables -->
-  <xacro:arg name="enable_gz"       default="False" />
-  <xacro:arg name="use_mock"        default="False" />
+  <xacro:arg name="hardware_mode"   default="real" />
   <xacro:arg name="robot_name"      default="nekomimi_bot" />
-  <xacro:arg name="enable_gz_lidar" default="True" /> 
-  <xacro:arg name="ftc_sl_port"     default="/dev/ttyUSB0" />
+  <xacro:arg name="ftc_sl_port"     default="/dev/ttyUSB0" /> <!-- only real mode -->
+  <xacro:arg name="use_head_camera" default="True" />
+  <xacro:arg name="use_lidar"       default="True" />
 
 
   <!-- Conection -->
@@ -37,11 +37,16 @@
 
 
   <!-- Add Feetech plugins -->
-  <xacro:controllers name="joints_control" enable_gz="$(arg enable_gz)" use_mock="$(arg use_mock)" robot_name="$(arg robot_name)" />
+  <xacro:controllers name="joints_control" 
+    hardware_mode="$(arg hardware_mode)"
+    robot_name="$(arg robot_name)"
+    ftc_sl_port="$(arg ftc_sl_port)"
+  />
 
-  <xacro:if value="$(arg enable_gz)">
+  <xacro:if value="${'$(arg hardware_mode)' == 'gazebo'}">
     <xacro:gazebo_sensors robot_name="$(arg robot_name)"
-      enable_gz_lidar="$(arg enable_gz_lidar)"  
+      use_head_camera="$(arg use_head_camera)"
+      use_lidar="$(arg use_lidar)"  
     />
   </xacro:if>
 

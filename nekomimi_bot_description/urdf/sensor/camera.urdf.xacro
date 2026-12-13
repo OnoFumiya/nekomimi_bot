@@ -25,11 +25,11 @@
         </geometry>
       </collision>
       <inertial>
-        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-        <mass value="1.0" />
-        <inertia ixx="0.001" ixy="0.0" ixz="0.0" 
-                 iyy="0.001" iyz="0.0" 
-                 izz="0.001"/>
+        <origin xyz="-0.00033275 0.0 0.0" rpy="0.0 0.0 0.0" />
+        <mass value="0.060" />
+        <inertia ixx="0.000011" ixy="0.00000002" ixz="0.0" 
+                 iyy="0.0000168" iyz="-0.00000002" 
+                 izz="0.00001101"/>
       </inertial>
     </link>
   </xacro:macro>

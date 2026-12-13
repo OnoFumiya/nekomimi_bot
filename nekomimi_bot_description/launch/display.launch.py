@@ -24,8 +24,7 @@ def generate_launch_description():
     robot_description_config = xacro.process_file(
         robot_description,
         mappings={
-            'enable_gz'  : 'True',
-            'robot_name' : robot_name,
+            'robot_name': robot_name,
         }
     )
 

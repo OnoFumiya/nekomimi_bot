@@ -7,7 +7,7 @@ Panels:
         - /Global Options1
         - /PointCloud21/Topic1
       Splitter Ratio: 0.5222482681274414
-    Tree Height: 292
+    Tree Height: 442
   - Class: rviz_common/Selection
     Name: Selection
   - Class: rviz_common/Tool Properties
@@ -27,7 +27,7 @@ Panels:
     Experimental: false
     Name: Time
     SyncMode: 0
-    SyncSource: ""
+    SyncSource: 2D LiDAR
 Visualization Manager:
   Class: ""
   Displays:
@@ -77,6 +77,16 @@ Visualization Manager:
           Show Trail: false
           Value: true
         body_plate_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        body_roll_back_caster_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        body_roll_front_caster_link:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -308,18 +318,18 @@ Visualization Manager:
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0
-        Y: 0
+        X: 0.3584012985229492
+        Y: 0.0931403636932373
         Z: 0
       Focal Shape Fixed Size: false
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.26539838314056396
+      Pitch: 0.29039835929870605
       Target Frame: nekomimi_bot/base_footprint
       Value: ThirdPersonFollower (rviz_default_plugins)
-      Yaw: 2.4403984546661377
+      Yaw: 2.7803986072540283
     Saved: ~
 Window Geometry:
   Displays:
@@ -342,4 +352,4 @@ Window Geometry:
     collapsed: true
   Width: 730
   X: 70
-  Y: 32
+  Y: 344

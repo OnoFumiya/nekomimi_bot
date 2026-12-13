@@ -20,24 +20,55 @@
         </geometry>
         <material name="black" />
       </visual>
+      <inertial>
+        <origin xyz="-0.004 0.0 -0.009" rpy="0.0 0.0 0.0" />
+        <mass value="0.261" />
+        <inertia ixx="0.00051376" ixy="3.953e-7" ixz="-0.00000138" 
+                 iyy="0.00021945" iyz="1.559e-9"
+                 izz="0.00070004"/>
+      </inertial>
+    </link>
+
+
+    <joint name="${prefix}_front_caster_base_joint" type="fixed">
+      <origin xyz="0.062 0.0 -0.02" rpy="0.0 0.0 0.0" />
+      <parent link="${prefix}_link" />
+      <child link="${prefix}_front_caster_link" />
+    </joint>
+    <joint name="${prefix}_back_caster_base_joint" type="fixed">
+      <origin xyz="-0.062 0.0 -0.02" rpy="0.0 0.0 0.0" />
+      <parent link="${prefix}_link" />
+      <child link="${prefix}_back_caster_link" />
+    </joint>
+
+    <link name="${prefix}_front_caster_link">
       <collision>
-        <origin xyz="0.062 0.0 -0.02" rpy="0.0 0.0 0.0" />
-        <geometry>
-          <sphere radius="0.0146"/>
-        </geometry>
-      </collision>
-      <collision>
-        <origin xyz="-0.062 0.0 -0.02" rpy="0.0 0.0 0.0" />
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
         <geometry>
           <sphere radius="0.0146"/>
         </geometry>
       </collision>
       <inertial>
         <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
-        <mass value="1.0" />
-        <inertia ixx="0.001" ixy="0.0" ixz="0.0" 
-                 iyy="0.001" iyz="0.0" 
-                 izz="0.001"/>
+        <mass value="0.017" />
+        <inertia ixx="0.00000379" ixy="2.358e-9" ixz="-1.823e-7" 
+                 iyy="0.00000247" iyz="4.886e-9" 
+                 izz="0.00000343"/>
+      </inertial>
+    </link>
+    <link name="${prefix}_back_caster_link">
+      <collision>
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        <geometry>
+          <sphere radius="0.0146"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0" />
+        <mass value="0.017" />
+        <inertia ixx="0.00000379" ixy="2.358e-9" ixz="-1.823e-7" 
+                 iyy="0.00000247" iyz="4.886e-9" 
+                 izz="0.00000343"/>
       </inertial>
     </link>
 

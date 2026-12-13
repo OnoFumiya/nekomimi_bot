@@ -1,0 +1,22 @@
+/**:
+  ros__parameters:
+    mujoco_plugins:
+      head_camera:
+        type: "mujoco_ros2_control_plugins/CameraPlugin"
+        camera_publish_rate: 3.0
+        head_camera:
+          policy: streaming
+          info_topic: color/camera_info
+          image_topic: color/image_raw
+          depth_topic: depth/image_rect_raw
+      lidar:
+        type: "mujoco_ros2_control_plugins/Mujoco3dLidarPlugin"
+
+      # Just CurrentOdometry
+      # free_joint_state_publisher:
+      #   type: "mujoco_ros2_control_plugins/FreeJointStatePublisherPlugin"
+      #   frame_id: ""
+      #   publish_rate: 50.0
+      # heart_beat_plugin:
+      #   type: "mujoco_ros2_control_plugins/HeartbeatPublisherPlugin"
+      #   update_rate: 1.0
