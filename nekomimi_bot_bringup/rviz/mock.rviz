@@ -214,11 +214,11 @@ Visualization Manager:
       Style: Boxes
       Topic:
         Depth: 1
-        Durability Policy: Volatile
+        Durability Policy: Transient Local
         Filter size: 1
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /nekomimi_bot/head_camera/depth/color/points
+        Value: /env_pointcloud
       Use Fixed Frame: true
       Use rainbow: true
       Value: true

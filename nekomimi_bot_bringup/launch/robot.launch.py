@@ -225,7 +225,22 @@ def launch_gz(context, *args, **kwargs):
         sensors_nodes = [lidar_node, realsense_node]
 
     elif hardware_mode == 'mock':
-        sensors_nodes = []
+        static_tf_node = Node(
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            name='static_tf_pub',
+            namespace=robot_name,
+            arguments=[
+                '--x', robot_coords_x,
+                '--y', robot_coords_y,
+                '--z', robot_coords_z,
+                '--yaw', robot_coords_Y,
+                '--frame-id', 'dummy_base',
+                '--child-frame-id', robot_name + '/odom',
+            ],
+            parameters=[{'use_sim_time': use_sim_time}],
+        )
+        sensors_nodes = [static_tf_node]
 
     else:
         static_tf_node = Node(

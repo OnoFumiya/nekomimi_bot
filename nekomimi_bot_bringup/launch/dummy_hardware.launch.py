@@ -18,8 +18,8 @@ def generate_launch_description():
     robot_coords = {"x": "-5.5", "y": "1.5", "z": "0.0", "yaw": "0.0"}
 
     # empty world
-    world_file = os.path.join(get_package_share_directory('nekomimi_bot_description'), 'worlds', 'empty.sdf')
-    robot_coords = {"x": "0.0", "y": "0.0", "z": "0.0", "yaw": "0.0"}
+    # world_file = os.path.join(get_package_share_directory('nekomimi_bot_description'), 'worlds', 'empty.sdf')
+    # robot_coords = {"x": "0.0", "y": "0.0", "z": "0.0", "yaw": "0.0"}
 
     return LaunchDescription([
         Node(
@@ -28,14 +28,11 @@ def generate_launch_description():
             name='sdf_to_pcd',
             parameters=[
                 {
-                    "topic_name": "/" + robot_name + "/head_camera/depth/color/points",
+                    "topic_name": "env_pointcloud",
                     "world_file": world_file,
                     "use_floor_pointcloud": True,
-                    "base_tf_frame": "/" + robot_name + "/odom",
-                    "robot_coords_x": float(robot_coords["x"]),
-                    "robot_coords_y": float(robot_coords["y"]),
-                    "robot_coords_z": float(robot_coords["z"]),
-                    "robot_coords_yaw": float(robot_coords["yaw"]),
+                    "sample_resolution": 0.05,
+                    "base_tf_frame": "dummy_base",
                 },
             ],
             output="screen",
@@ -53,6 +50,10 @@ def generate_launch_description():
                 'robot_name': robot_name,
                 'hardware_mode': 'mock',
                 'enable_rviz': 'True',
+                "robot_coords_x": robot_coords["x"],
+                "robot_coords_y": robot_coords["y"],
+                "robot_coords_z": robot_coords["z"],
+                "robot_coords_Y": robot_coords["yaw"],
             }.items()
         ),
     ])
