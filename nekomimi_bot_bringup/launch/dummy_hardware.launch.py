@@ -5,13 +5,16 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import Node
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import PathJoinSubstitution
+from launch.substitutions import PathJoinSubstitution, LaunchConfiguration
+from launch.conditions import IfCondition
 
 
 def generate_launch_description():
     robot_name = 'nekomimi_bot'
+
+    arg_use_env = DeclareLaunchArgument('use_env', default_value='True')
 
     # RoboCup JO2925 world
     world_file = os.path.join(get_package_share_directory('gazebo_worlds'), 'worlds', 'rcjo2025_arena.world.xacro')
@@ -22,6 +25,7 @@ def generate_launch_description():
     # robot_coords = {"x": "0.0", "y": "0.0", "z": "0.0", "yaw": "0.0"}
 
     return LaunchDescription([
+        arg_use_env,
         Node(
             package='gazebo_worlds',
             executable='sdf_to_pcd.py',
@@ -36,6 +40,7 @@ def generate_launch_description():
                 },
             ],
             output="screen",
+            condition=IfCondition(LaunchConfiguration("use_env")),
         ),
 
         IncludeLaunchDescription(
