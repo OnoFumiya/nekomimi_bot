@@ -28,19 +28,16 @@ def generate_launch_description():
         arg_use_env,
         Node(
             package='gazebo_worlds',
-            executable='sdf_to_pcd.py',
-            name='sdf_to_pcd',
+            executable='sdf_to_robot_model.py',
+            name='sdf_to_robot_model',
             parameters=[
                 {
-                    "topic_name": "env_pointcloud",
+                    "topic_name": "environment_description",
                     "world_file": world_file,
-                    "use_floor_pointcloud": True,
-                    "sample_resolution": 0.05,
                     "base_tf_frame": "dummy_base",
                 },
             ],
             output="screen",
-            condition=IfCondition(LaunchConfiguration("use_env")),
         ),
 
         IncludeLaunchDescription(
