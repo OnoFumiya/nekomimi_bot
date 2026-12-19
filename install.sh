@@ -123,7 +123,7 @@ sudo apt-get install -y \
 
 
 # TODO: waiting for apt binary (Webots)
-git clone --recurse-submodules https://github.com/OnoFumiya/webots_ros2.git
+git clone --recurse-submodules -b $ROS_DISTRO-devel https://github.com/OnoFumiya/webots_ros2.git
 sudo apt install ros-$ROS_DISTRO-tinyxml2-vendor -y
 # TODO: end
 
