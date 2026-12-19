@@ -6,7 +6,8 @@ from launch_ros.actions import Node, ComposableNodeContainer
 from launch_ros.descriptions import ComposableNode
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription, EmitEvent, Shutdown
+from launch.events import Shutdown as ShutdownEvent
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
@@ -68,7 +69,7 @@ def launch_gz(context, *args, **kwargs):
         use_sim_time = False
     elif hardware_mode == 'mock':
         use_sim_time = False
-    else: # gazebo or mujoco
+    else: # gazebo or mujoco or webots
         use_sim_time = True
 
     robot_description_path = os.path.join(get_package_share_directory(
@@ -177,6 +178,47 @@ def launch_gz(context, *args, **kwargs):
         )
         origin_nodes = [controller_manager, joint_state_broadcaster]
 
+    elif hardware_mode == 'webots':
+        from webots_ros2_driver.webots_launcher import WebotsLauncher
+        from webots_ros2_driver.webots_controller import WebotsController
+        from webots_ros2_driver.wait_for_controller_connection import WaitForControllerConnection
+
+        webots = WebotsLauncher(
+            world=str(os.path.join(get_package_share_directory('nekomimi_bot_description'), 'worlds', 'example.wbt')),
+            mode='realtime',
+            ros2_supervisor=True
+        )
+        controller = WebotsController(
+            namespace=robot_name,
+            robot_name='nekomimi_bot_robot',
+            parameters=[
+                {
+                    'robot_description': robot_description_path,
+                    'xacro_mappings': xacro_args[2:],
+                    'use_sim_time': use_sim_time,
+                    'set_robot_state_publisher': False,
+                },
+                controller_config,
+            ],
+            respawn=True
+        )
+        # Wait for the simulation to be ready to start navigation nodes
+        waiting_nodes = WaitForControllerConnection(
+            target_driver=controller,
+            nodes_to_start=[joint_state_broadcaster]
+        )
+
+        # This action will kill all nodes once the Webots simulation has exited
+        kill_webots_on_exit = RegisterEventHandler(
+            event_handler=OnProcessExit(
+                target_action=webots,
+                on_exit=[
+                    EmitEvent(event=ShutdownEvent())
+                ],
+            )
+        )
+        origin_nodes = [webots, webots._supervisor, controller, waiting_nodes, kill_webots_on_exit]
+
     else:
         controller_manager = Node(
             package="controller_manager",
@@ -208,21 +250,22 @@ def launch_gz(context, *args, **kwargs):
             condition=IfCondition(LaunchConfiguration("use_lidar")),
         )
 
-        realsense_node = IncludeLaunchDescription(
-            PythonLaunchDescriptionSource([
-                PathJoinSubstitution([
-                    FindPackageShare('nekomimi_bot_bringup'),
-                    'launch',
-                    'rs.launch.py'
-                ])
-            ]),
-            launch_arguments={
-                'camera_namespace': robot_name,
-                'tf_prefix' : robot_name + "/",
-            }.items(),
-            condition=IfCondition(LaunchConfiguration("use_head_camera")),
-        )
-        sensors_nodes = [lidar_node, realsense_node]
+        # realsense_node = IncludeLaunchDescription(
+        #     PythonLaunchDescriptionSource([
+        #         PathJoinSubstitution([
+        #             FindPackageShare('nekomimi_bot_bringup'),
+        #             'launch',
+        #             'rs.launch.py'
+        #         ])
+        #     ]),
+        #     launch_arguments={
+        #         'camera_namespace': robot_name,
+        #         'tf_prefix' : robot_name + "/",
+        #     }.items(),
+        #     condition=IfCondition(LaunchConfiguration("use_head_camera")),
+        # )
+        # sensors_nodes = [lidar_node, realsense_node]
+        sensors_nodes = [lidar_node]
 
     elif hardware_mode == 'mock':
         static_tf_node = Node(
@@ -411,12 +454,12 @@ def launch_gz(context, *args, **kwargs):
                 on_exit=[move_base_node],
             )
         ),
-        RegisterEventHandler(
-            event_handler=OnProcessExit(
-                target_action=joint_state_broadcaster,
-                on_exit=[library_server_launch],
-            )
-        ),
+        # RegisterEventHandler(
+        #     event_handler=OnProcessExit(
+        #         target_action=joint_state_broadcaster,
+        #         on_exit=[library_server_launch],
+        #     )
+        # ),
         robot_state_publisher_node,
         *sensors_nodes,
         rviz_node,

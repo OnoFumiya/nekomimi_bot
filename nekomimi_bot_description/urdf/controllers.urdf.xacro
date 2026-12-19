@@ -18,6 +18,9 @@
           <param name="headless">false</param>
           <param name="mujoco_model">$(find nekomimi_bot_description)/robots/nekomimi_bot_robot.xml</param>
         </xacro:if>
+        <xacro:if value="${hardware_mode == 'webots'}">
+          <plugin>webots_ros2_control::Ros2ControlSystem</plugin>
+        </xacro:if>
         <xacro:if value="${hardware_mode == 'mock'}">
           <plugin>mock_components/GenericSystem</plugin>
           <param name="calculate_dynamics">true</param>
@@ -95,7 +98,7 @@
 
 
 
-    <!-- Ignition ROS2 Control -->
+    <!-- Gazebo ROS2 Control -->
     <xacro:if value="${hardware_mode == 'gazebo'}">
       <gazebo>
         <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
@@ -105,6 +108,38 @@
           <parameters>$(find nekomimi_bot_bringup)/config/controllers.yaml</parameters>
         </plugin>
       </gazebo>
+    </xacro:if>
+
+    <!-- Webots ROS2 Control -->
+    <xacro:if value="${hardware_mode == 'webots'}">
+      <webots>
+        <!-- <device reference="LDS-01" type="Lidar">
+            <ros>
+                <enabled>true</enabled>
+                <updateRate>5</updateRate>
+                <topicName>/scan</topicName>
+                <alwaysOn>false</alwaysOn>
+                <frameName>LDS-01</frameName>
+            </ros>
+        </device> -->
+
+        <!-- <plugin type="webots_ros2_driver::Ros2IMU">
+            <enabled>true</enabled>
+            <updateRate>20</updateRate>
+            <topicName>/imu</topicName>
+            <alwaysOn>false</alwaysOn>
+            <frameName>imu_link</frameName>
+            <inertialUnitName>inertial_unit</inertialUnitName>
+            <gyroName>gyro</gyroName>
+            <accelerometerName>accelerometer</accelerometerName>
+        </plugin> -->
+
+        <plugin type="webots_ros2_control::Ros2Control" />
+
+        <!-- <plugin type="webots_ros2_turtlebot.plugin_example.PluginExample">
+            <parameterExample>someValue</parameterExample>
+        </plugin> -->
+      </webots>
     </xacro:if>
 
   </xacro:macro>

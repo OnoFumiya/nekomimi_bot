@@ -115,9 +115,18 @@ sudo apt-get install -y \
     ros-$ROS_DISTRO-ros-gz-sim \
     ros-$ROS_DISTRO-ros-gz-interfaces \
     ros-$ROS_DISTRO-depth-image-proc \
+    ros-$ROS_DISTRO-mujoco-ros2-control \
     ros-$ROS_DISTRO-mujoco-3d-lidar
+    # ros-$ROS_DISTRO-webots-ros2 \ # TODO: waiting for apt binary (Webots)
     # ros-$ROS_DISTRO-usb-cam \
     # ros-$ROS_DISTRO-moveit \
+
+
+# TODO: waiting for apt binary (Webots)
+git clone --recurse-submodules https://github.com/OnoFumiya/webots_ros2.git
+sudo apt install ros-$ROS_DISTRO-tinyxml2-vendor -y
+# TODO: end
+
 
 # Set up the environment
 sudo usermod -aG dialout $USERNAME
